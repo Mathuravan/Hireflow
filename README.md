@@ -30,7 +30,7 @@ Demo logins (seed, password `DemoPassw0rd!` unless `SEED_PASSWORD` set):
 ```bash
 cd backend
 npm run typecheck            # expect: no output, exit 0
-npm test                     # expect: 4 test suites passed (security, stage-machine, auth) – counts may vary
+npm test                     # expect: 3 test suites (19 tests) passed (security, stage-machine, auth)
 cd ../frontend
 npm run typecheck && npm run build
 ```
