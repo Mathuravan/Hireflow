@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrgRole {
+  ADMIN
+  RECRUITER
+}
+
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum Stage {
+  SUBMITTED
+  SCREENING
+  INTERVIEW
+  OFFER
+  REJECTED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String
+  tokenVersion Int      @default(0) // bump to revoke all issued JWTs (logout)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships        Membership[]
+  applications       Application[]
+  stageChanges       ApplicationStageHistory[] @relation("StageActor")
+  auditEvents        AuditEvent[]
+}
+
+model Organization {
+  id        String   @id @default(uuid()) @db.Uuid
+  slug      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships Membership[]
+  jobs        Job[]
+  auditEvents AuditEvent[]
+}
+
+model Membership {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  organizationId String   @db.Uuid
+  role           OrgRole
+  createdAt      DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+}
+
+model Job {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  title          String
+  description    String
+  location       String
+  employmentType String    @default("FULL_TIME")
+  status         JobStatus @default(DRAFT)
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  applications Application[]
+
+  @@index([organizationId, status])
+  @@index([status, publishedAt])
+}
+
+model Application {
+  id          String   @id @default(uuid()) @db.Uuid
+  jobId       String   @db.Uuid
+  candidateId String   @db.Uuid
+  stage       Stage    @default(SUBMITTED)
+  version     Int      @default(0) // optimistic concurrency token
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  job       Job                       @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  candidate User                      @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+  history   ApplicationStageHistory[]
+
+  @@unique([candidateId, jobId]) // DB-enforced: no duplicate applications
+  @@index([jobId, stage])
+  @@index([candidateId])
+}
+
+model ApplicationStageHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  applicationId String   @db.Uuid
+  actorId       String   @db.Uuid
+  fromStage     Stage?
+  toStage       Stage
+  createdAt     DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor       User        @relation("StageActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+}
+
+model AuditEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String?  @db.Uuid
+  actorId        String   @db.Uuid
+  action         String
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  actor        User          @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+}

@@ -1,0 +1,11 @@
+# Known limitations and future improvements
+- **Nothing has been executed yet** (see README). Treat first `npm install`/test runs as part of Milestone 1 verification.
+- **No resume upload or documents**: needs private object storage, MIME/size checks, signed URLs, virus scanning (queue + worker, which is when Redis becomes justified).
+- Interviews, notifications, candidate profiles are deferred.
+- Members are added by existing user email; no email invitations.
+- Tests are unit tests with a mocked Prisma. They prove authorization logic but not real SQL. Add integration tests against real Postgres (e.g. Testcontainers), API tests (supertest), Playwright e2e, and a true concurrency test.
+- Only `ADMIN`/`RECRUITER` roles; no role change/removal endpoints; admins can add themselves-level members.
+- A recruiter who is also a candidate can apply to their own org's job; add a rule if undesired.
+- No CSRF token (see ADR-4), no refresh tokens, no password reset, no email verification.
+- Optional hardening: Postgres Row-Level Security as defense in depth.
+- Frontend types are hand-written; switch to generated OpenAPI types.
