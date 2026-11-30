@@ -8,3 +8,15 @@ coverage
 *.tsbuildinfo
 *.jar
 /backend/*.json.tmp
+
+*.jar
+/s-int.json
+/backend/job.json
+/backend/race.json
+/backend/cand.json
+/backend/rec.json
+/backend/glx.json
+/backend/nouser.json
+/backend/wrongpw.json
+/backend/extra.json
+/backend/s-*.json
