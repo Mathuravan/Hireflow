@@ -47,13 +47,33 @@ export class AuthService {
   }
 
   async me(userId: string) {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      include: { memberships: { include: { organization: { select: { id: true, name: true, slug: true } } } } },
-    });
-    return {
-      ...this.publicUser(user),
-      memberships: user.memberships.map((m) => ({ organizationId: m.organizationId, role: m.role, organization: m.organization })),
-    };
-  }
+  const user = await this.prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    include: {
+      memberships: {
+        orderBy: {
+          createdAt: "asc",
+        },
+        include: {
+          organization: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return {
+    ...this.publicUser(user),
+    memberships: user.memberships.map((m) => ({
+      organizationId: m.organizationId,
+      role: m.role,
+      organization: m.organization,
+    })),
+  };
+}
 }
