@@ -13,6 +13,7 @@
     "sourceMap": true,
     "incremental": true,
     "skipLibCheck": true,
+    "types": ["node", "jest"],
     "strict": true,
     "strictPropertyInitialization": false
   },
