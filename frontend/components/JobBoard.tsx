@@ -1,5 +1,6 @@
 'use client';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, errorMessage } from '@/lib/api';
 import type { EmploymentType, Page, PublicJob } from '@/lib/types';
@@ -79,12 +80,15 @@ export default function JobBoard() {
       <ul className="mt-4 grid gap-4">
         {data?.items.map((job) => (
           <li key={job.id} className="rounded-lg border border-stone-300 bg-white p-4">
-            <h3 className="text-lg font-semibold">{job.title}</h3>
+            <h3 className="text-lg font-semibold"><Link href={`/jobs/${job.id}`} className="hover:underline">{job.title}</Link></h3>
             <p className="text-sm text-stone-600">{job.organization.name} · {job.location} · {job.employmentType.replace('_', ' ').toLowerCase()}</p>
             <p className="mt-2 line-clamp-2 text-sm">{job.description}</p>
-            <button className="btn mt-3" disabled={applying === job.id} onClick={() => void apply(job)} aria-label={`Apply to ${job.title}`}>
-              {applying === job.id ? 'Applying…' : 'Apply'}
-            </button>
+            <div className="mt-3 flex gap-2">
+              <button className="btn" disabled={applying === job.id} onClick={() => void apply(job)} aria-label={`Apply to ${job.title}`}>
+                {applying === job.id ? 'Applying…' : 'Apply'}
+              </button>
+              <Link href={`/jobs/${job.id}`} className="btn-ghost">View details</Link>
+            </div>
           </li>
         ))}
       </ul>
