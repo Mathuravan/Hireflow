@@ -9,7 +9,8 @@
     "test": "jest",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "ts-node prisma/seed.ts",
+    "grant-platform-admin": "ts-node prisma/grant-platform-admin.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

@@ -69,6 +69,7 @@ export class AuthService {
 
   return {
     ...this.publicUser(user),
+    isPlatformAdmin: user.isPlatformAdmin,
     memberships: user.memberships.map((m) => ({
       organizationId: m.organizationId,
       role: m.role,

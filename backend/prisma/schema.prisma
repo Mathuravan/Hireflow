@@ -27,18 +27,35 @@ enum Stage {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
-  name         String
-  passwordHash String
-  tokenVersion Int      @default(0) // bump to revoke all issued JWTs (logout)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String   @id @default(uuid()) @db.Uuid
+  email           String   @unique
+  name            String
+  passwordHash    String
+  tokenVersion    Int      @default(0) // bump to revoke all issued JWTs (logout)
+  isPlatformAdmin Boolean  @default(false) // NEW: set only via CLI/SQL, never via the API
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  memberships        Membership[]
-  applications       Application[]
-  stageChanges       ApplicationStageHistory[] @relation("StageActor")
-  auditEvents        AuditEvent[]
+  memberships  Membership[]
+  applications Application[]
+  stageChanges ApplicationStageHistory[] @relation("StageActor")
+  auditEvents  AuditEvent[]
+  profile      CandidateProfile? // NEW
+}
+
+// NEW: optional candidate profile (1:1 with User)
+model CandidateProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  headline  String?
+  phone     String?
+  location  String?
+  summary   String?
+  skills    String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Organization {

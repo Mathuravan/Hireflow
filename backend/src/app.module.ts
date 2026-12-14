@@ -9,12 +9,13 @@ import { OrgsModule } from './orgs/orgs.module';
 import { JobsModule } from './jobs/jobs.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { MetricsModule } from './metrics/metrics.module';
+import { PlatformModule } from './platform/platform.module';
 import { HealthController } from './health.controller';
 
 @Module({
   imports: [
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
-    PrismaModule, CommonModule, AuthModule, OrgsModule, JobsModule, ApplicationsModule, MetricsModule,
+    PrismaModule, CommonModule, AuthModule, OrgsModule, JobsModule, ApplicationsModule, MetricsModule, PlatformModule,
   ],
   controllers: [HealthController],
   providers: [

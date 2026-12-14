@@ -1,13 +1,17 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { OrgsService } from './orgs.service';
 import { AddMemberDto, ChangeRoleDto, CreateOrgDto, UpdateOrgDto } from './dto/orgs.dto';
 import { AuthUser, CurrentUser } from '../common/current-user.decorator';
+import { PlatformAdminGuard } from '../common/platform-admin.guard';
 
 @Controller('orgs')
 export class OrgsController {
   constructor(private orgs: OrgsService) {}
 
-  @Post() create(@CurrentUser() u: AuthUser, @Body() dto: CreateOrgDto) { return this.orgs.create(u.id, dto); }
+  /** Behavior change (Phase 3): only platform admins may found organizations. Remove @UseGuards to revert. */
+  @Post() @UseGuards(PlatformAdminGuard)
+  create(@CurrentUser() u: AuthUser, @Body() dto: CreateOrgDto) { return this.orgs.create(u.id, dto); }
+
   @Get(':orgId') get(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string) { return this.orgs.get(u.id, orgId); }
   @Patch(':orgId') update(@CurrentUser() u: AuthUser, @Param('orgId', ParseUUIDPipe) orgId: string, @Body() dto: UpdateOrgDto) { return this.orgs.update(u.id, orgId, dto); }
 
