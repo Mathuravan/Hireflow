@@ -1,6 +1,14 @@
 import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { MODULE_METADATA } from '@nestjs/common/constants';
+import { Test } from '@nestjs/testing';
 import { OrgRole } from '@prisma/client';
 import { PlatformAdminGuard } from '../src/common/platform-admin.guard';
+import { CommonModule } from '../src/common/common.module';
+import { PrismaModule } from '../src/prisma/prisma.module';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { OrgsModule } from '../src/orgs/orgs.module';
+import { OrgsService } from '../src/orgs/orgs.service';
+import { PlatformModule } from '../src/platform/platform.module';
 import { OrgAccessService } from '../src/common/org-access.service';
 import { AuditService } from '../src/common/audit.service';
 import { AdminService } from '../src/platform/admin.service';
@@ -9,6 +17,44 @@ import { ProfileService } from '../src/platform/profile.service';
 import { CANDIDATE, ORG_A, ORG_B, RECRUITER_A, membershipLookup } from './helpers';
 
 const ctx = (user?: unknown) => ({ switchToHttp: () => ({ getRequest: () => ({ user }) }) }) as any;
+
+describe('PlatformAdminGuard module registration', () => {
+  it.each([OrgsModule, PlatformModule])('%s registers the guard as a local provider', (module) => {
+    const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, module) as unknown[];
+    expect(providers).toContain(PlatformAdminGuard);
+  });
+
+  it.each([
+    { module: OrgsModule, method: 'POST', path: '/orgs', body: { name: 'QA Org', slug: 'qa-org' } },
+    { module: PlatformModule, method: 'GET', path: '/admin/overview' },
+  ])('blocks a non-platform user at $method $path', async ({ module, method, path, body }) => {
+    const prisma = { user: { findUnique: jest.fn().mockResolvedValue({ isPlatformAdmin: false }) } };
+    const builder = Test.createTestingModule({ imports: [PrismaModule, CommonModule, module] })
+      .overrideProvider(PrismaService).useValue(prisma);
+    if (module === OrgsModule) builder.overrideProvider(OrgsService).useValue({ create: jest.fn() });
+
+    const fixture = await builder.compile();
+    const app = fixture.createNestApplication();
+    app.use((req: { user?: { id: string } }, _res: unknown, next: () => void) => {
+      req.user = { id: 'ordinary-user' };
+      next();
+    });
+    await app.listen(0);
+    try {
+      const response = await fetch(`${await app.getUrl()}${path}`, {
+        method,
+        ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
+      });
+      expect(response.status).toBe(403);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: 'ordinary-user' },
+        select: { isPlatformAdmin: true },
+      });
+    } finally {
+      await app.close();
+    }
+  });
+});
 
 describe('PlatformAdminGuard', () => {
   it('rejects a request with no authenticated user (401)', async () => {

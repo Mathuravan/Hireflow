@@ -5,9 +5,10 @@ import { ProfileController } from './profile.controller';
 import { ProfileService } from './profile.service';
 import { CandidatesController } from './candidates.controller';
 import { CandidatesService } from './candidates.service';
+import { PlatformAdminGuard } from '../common/platform-admin.guard';
 
 @Module({
   controllers: [AdminController, ProfileController, CandidatesController],
-  providers: [AdminService, ProfileService, CandidatesService],
+  providers: [AdminService, ProfileService, CandidatesService, PlatformAdminGuard],
 })
 export class PlatformModule {}
