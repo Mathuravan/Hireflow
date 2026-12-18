@@ -20,3 +20,5 @@ coverage
 /backend/wrongpw.json
 /backend/extra.json
 /backend/s-*.json
+
+backups/

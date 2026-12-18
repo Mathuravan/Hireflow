@@ -1,25 +1,60 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+
 jobs:
   backend:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: backend } }
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Only used so Prisma can read the schema; tests use mocks and need no database.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm install
+        with:
+          node-version: 20
+      - run: npm ci
       - run: npx prisma generate
+      - run: npx prisma validate
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build
+      - name: Build output has the entry point Docker starts
+        run: test -f dist/main.js
+
   frontend:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: frontend } }
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm install
+        with:
+          node-version: 20
+      - run: npm ci
       - run: npm run typecheck
       - run: npm run build
-        env: { NEXT_PUBLIC_API_URL: "http://localhost:4000" }
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000
+
+  audit:
+    # Informational: reports known vulnerabilities in runtime dependencies without failing the build.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Backend audit
+        working-directory: backend
+        run: npm ci --ignore-scripts && npm audit --omit=dev --audit-level=high
+      - name: Frontend audit
+        working-directory: frontend
+        run: npm ci --ignore-scripts && npm audit --omit=dev --audit-level=high
