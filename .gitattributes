@@ -1,0 +1,7 @@
+# One line-ending style in the repository (LF). Removes the "LF will be replaced by CRLF" warnings on Windows.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
