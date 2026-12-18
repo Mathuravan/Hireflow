@@ -3,7 +3,7 @@ import { OrgRole, Stage } from '@prisma/client';
 /** Minimal in-memory stand-in for PrismaService; $transaction runs the callback against the same mock. */
 export function makePrismaMock() {
   const m: any = {
-    membership: { findUnique: jest.fn() },
+    membership: { findUnique: jest.fn(), count: jest.fn().mockResolvedValue(0) },
     job: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     application: { findFirst: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
     applicationStageHistory: { create: jest.fn() },

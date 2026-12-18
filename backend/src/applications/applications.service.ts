@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { JobStatus, OrgRole, Prisma, Stage } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrgAccessService } from '../common/org-access.service';
@@ -17,7 +17,7 @@ export class ApplicationsService {
     private audit: AuditService,
   ) {}
 
-  /** Candidate applies. Duplicate protection is the DB unique(candidateId, jobId); we map P2002 -> 409. */
+  /** Candidate applies. Eligibility and insertion share a serializable transaction. */
   async apply(candidateId: string, jobId: string) {
     const job = await this.prisma.job.findFirst({
       where: { id: jobId, status: JobStatus.PUBLISHED },
@@ -27,6 +27,11 @@ export class ApplicationsService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Registration defines candidate accounts as users without organization memberships.
+        // Check inside the transaction so a concurrent role assignment cannot race application creation.
+        const memberships = await tx.membership.count({ where: { userId: candidateId } });
+        if (memberships > 0) throw new ForbiddenException('Only candidate accounts may apply');
+
         const app = await tx.application.create({
           data: { jobId, candidateId },
         });
@@ -49,13 +54,16 @@ export class ApplicationsService {
         });
 
         return app;
-      });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (e) {
       if (
         e instanceof Prisma.PrismaClientKnownRequestError &&
         e.code === 'P2002'
       ) {
         throw new ConflictException('You have already applied to this job');
+      }
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2034') {
+        throw new ConflictException('Account permissions changed; please retry');
       }
       throw e;
     }

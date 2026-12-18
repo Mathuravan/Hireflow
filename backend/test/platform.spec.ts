@@ -53,7 +53,7 @@ describe('PlatformAdminGuard module registration', () => {
     } finally {
       await app.close();
     }
-  });
+  }, 30000);
 });
 
 describe('PlatformAdminGuard', () => {

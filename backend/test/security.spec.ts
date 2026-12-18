@@ -83,6 +83,18 @@ describe('Stage changes', () => {
 });
 
 describe('Duplicate applications', () => {
+  it('rejects an organization member before looking up or writing an application', async () => {
+    const { prisma, apps } = setup();
+    prisma.membership.count.mockResolvedValue(1);
+    prisma.job.findFirst.mockResolvedValue({ id: 'j1', organizationId: ORG_A });
+
+    await expect(apps.apply(RECRUITER_A, 'j1')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.membership.count).toHaveBeenCalledWith({ where: { userId: RECRUITER_A } });
+    expect(prisma.application.create).not.toHaveBeenCalled();
+    expect(prisma.applicationStageHistory.create).not.toHaveBeenCalled();
+    expect(prisma.auditEvent.create).not.toHaveBeenCalled();
+  });
+
   it('maps the DB unique violation (P2002) to 409', async () => {
     const { prisma, apps } = setup();
     prisma.job.findFirst.mockResolvedValue({ id: 'j1', organizationId: ORG_A });
