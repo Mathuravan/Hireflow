@@ -8,6 +8,7 @@ export function makePrismaMock() {
     application: { findFirst: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
     applicationStageHistory: { create: jest.fn() },
     auditEvent: { create: jest.fn() },
+    user: { findUnique: jest.fn() },
   };
   m.$transaction = jest.fn(async (arg: any) => (typeof arg === 'function' ? arg(m) : Promise.all(arg)));
   return m;

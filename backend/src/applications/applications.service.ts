@@ -30,7 +30,8 @@ export class ApplicationsService {
         // Registration defines candidate accounts as users without organization memberships.
         // Check inside the transaction so a concurrent role assignment cannot race application creation.
         const memberships = await tx.membership.count({ where: { userId: candidateId } });
-        if (memberships > 0) throw new ForbiddenException('Only candidate accounts may apply');
+        const account = await tx.user.findUnique({ where: { id: candidateId }, select: { isPlatformAdmin: true } });
+        if (memberships > 0 || account?.isPlatformAdmin) throw new ForbiddenException('Only candidate accounts may apply');
 
         const app = await tx.application.create({
           data: { jobId, candidateId },
