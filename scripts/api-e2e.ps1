@@ -252,6 +252,8 @@ Check 'G2' 'candidate cannot list organization applications' 403 (Call GET "/org
 Check 'G2' 'candidate cannot create a vacancy' 403 (Call POST "/orgs/$org/jobs" 'canda' @{ title = 'Nope role'; description = 'should never be stored ok'; location = 'Colombo' }).Code
 Check 'G2' 'candidate cannot read organization metrics' 403 (Call GET "/orgs/$org/metrics" 'canda').Code
 Check 'G2' "candidate cannot read another candidate's detail page" 403 (Call GET "/orgs/$org/candidates/$candBId" 'canda').Code
+Check 'G2' 'an organization admin cannot apply (candidate-only rule)' 403 (Call POST "/jobs/$job1/applications" 'founder').Code
+Check 'G2' 'an organization recruiter cannot apply (candidate-only rule)' 403 (Call POST "/jobs/$job1/applications" 'recruiter').Code
 
 # ---------------- G3 recruiter ----------------
 Section 'G3 RECRUITER'
