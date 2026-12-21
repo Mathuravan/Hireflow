@@ -33,14 +33,8 @@ Keep real values in the host's secret store, never in Git. Rotate `JWT_SECRET` i
 
 ## 4. Required before going live (not yet applied)
 1. **Trust the reverse proxy.** Behind a load balancer every request appears to come from the proxy's address, so the rate limiter
-   would count all users together. In `backend/src/main.ts`:
-   ```ts
-   import { NestExpressApplication } from '@nestjs/platform-express';
-   // ...
-   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-   app.set('trust proxy', 1); // exactly one proxy in front of the API
-   ```
-   Set the number to match your real setup, then check that two different clients get separate limits.
+   would count all users together. Set `TRUST_PROXY_HOPS` to the number of proxies in front of the API. It accepts `0` through `10`,
+   defaults to off, and must match the real setup. Check that two different clients get separate limits after enabling it.
 2. Review `npm audit` output (CI now reports it) and fix high findings that affect runtime dependencies. Do not use `--force` blindly.
 3. A green GitHub Actions run on `main`.
 4. `scripts\api-e2e.ps1` passing against **staging**: `-Api https://api-staging.example.com -Web https://app-staging.example.com`
