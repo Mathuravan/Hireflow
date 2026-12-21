@@ -1,16 +1,29 @@
-import 'reflect-metadata';
 import 'dotenv/config';
+import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { securityHeaders } from './common/security-headers';
+import { parseTrustProxyHops } from './common/trust-proxy';
 
 async function bootstrap() {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
     throw new Error('JWT_SECRET must be set and at least 32 characters');
   }
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const log = new Logger('Bootstrap');
+
+  // Behind a reverse proxy every request appears to come from the proxy, so the rate limiter would count all users together.
+  // Opt in with TRUST_PROXY_HOPS=<number of proxies>. Unset means off.
+  const hops = parseTrustProxyHops(process.env.TRUST_PROXY_HOPS);
+  if (hops === null) log.warn('TRUST_PROXY_HOPS must be a whole number from 0 to 10; ignoring it');
+  else if (hops > 0) app.set('trust proxy', hops);
+
+  app.disable('x-powered-by');
+  app.use(securityHeaders);
   app.use(cookieParser());
   app.enableCors({
     origin: (process.env.WEB_ORIGIN ?? '').split(',').map((s) => s.trim()).filter(Boolean), // explicit allow-list
