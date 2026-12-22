@@ -1,19 +1,52 @@
+# Dependabot version updates.
+# Minor and patch updates arrive grouped (one pull request per folder per week).
+# Major-version updates are NOT proposed automatically: they are breaking changes that need a planned branch,
+# the full test suite and scripts\release-gate.ps1 before merging. Security alerts still appear under
+# GitHub > Security > Dependabot, independent of this file.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /backend
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: npm
     directory: /frontend
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: monthly }
+    schedule:
+      interval: monthly
+
+  # Docker base images: stay on the Node 20 line; do not jump major versions automatically.
   - package-ecosystem: docker
     directory: /backend
-    schedule: { interval: monthly }
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: docker
     directory: /frontend
-    schedule: { interval: monthly }
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
